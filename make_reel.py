@@ -10,7 +10,7 @@ import edge_tts
 import pandas as pd
 import requests
 
-SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0Gm9EL60tmmo-8wcSZk0BA2Mm1KF4j4GGAjGxcvdYh1YUKRnt1XCR0NpESlwhVc5KASgh6kp-fIyJ/pub?output=csv"
+SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0Gm9EL60tmmo-8wcSZk0BA2Mm1KF4j4GGAjGxcvdYh1YUKRnt1XCrONpESlwhVc5KASgh6kp-fIyJ/pub?output=csv".strip()
 
 # Optional: Agar aap GitHub Secrets me GEMINI_API_KEY daal dein toh Gemini khud har scene ka director prompt likhega
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -190,11 +190,11 @@ def fetch_scene_image(prompt, out_path, seed):
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
     }
     models = ["flux", "turbo"]
-    for attempt in range(3):
+    for attempt in range(2):
         model = models[attempt % len(models)]
         url = f"https://image.pollinations.ai/prompt/{encoded}?width=768&height=1344&model={model}&seed={seed + attempt}&nologo=true"
         try:
-            resp = requests.get(url, headers=headers, timeout=45)
+            resp = requests.get(url, headers=headers, timeout=35)
             ctype = resp.headers.get("Content-Type", "")
             if resp.status_code == 200 and "image" in ctype and len(resp.content) > 8000:
                 with open(out_path, "wb") as f:
