@@ -266,7 +266,6 @@ def fetch_pollinations_image(prompt, out_path, seed):
 
 def fetch_stock_photo_backup(search_query, out_path, skip_index=0):
     headers = {"User-Agent": "PsychologyReelsBot/1.0 (https://github.com/iamshahjad/psychology-reels)"}
-    # 1. Try Openverse free CC photo API
     try:
         ov_url = f"https://api.openverse.org/v1/images/?q={quote(search_query)}&page_size=8"
         resp = requests.get(ov_url, headers=headers, timeout=15)
@@ -285,7 +284,6 @@ def fetch_stock_photo_backup(search_query, out_path, skip_index=0):
     except Exception as e:
         print(f"Openverse backup note: {e}")
 
-    # 2. Try Wikimedia Commons search API
     try:
         wm_url = (
             "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
@@ -313,6 +311,17 @@ def fetch_stock_photo_backup(search_query, out_path, skip_index=0):
 
 
 def build_animated_scene_clip(idx, img_path, seg_dur, out_clip, tight_crop=False):
+    if not img_path or not os.path.exists(img_path):
+        cmd = [
+            "ffmpeg", "-y",
+            "-f", "lavfi", "-i", f"color=c=#0a111a:s=1080x1920:r=30:d={seg_dur:.3f}",
+            "-vf", "noise=alls=18:allf=t+u,vignette=PI/3,setsar=1",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "22",
+            "-pix_fmt", "yuv420p", out_clip
+        ]
+        subprocess.run(cmd, check=True)
+        return out_clip
+
     frames = max(15, int(round(seg_dur * 30)))
     f_denom = max(frames - 1, 1)
 
@@ -324,14 +333,13 @@ def build_animated_scene_clip(idx, img_path, seg_dur, out_clip, tight_crop=False
     ]
     zp = motions[idx % len(motions)]
 
-    # Crop outer 8% (1980x3520 from 2160x3840) to eliminate any bottom-right watermark
     extra_crop = "crop=1530:2720," if tight_crop else ""
     vf = (
         f"scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
         f"crop=1980:3520,{extra_crop}"
         f"zoompan={zp}:d={frames}:s=1080x1920:fps=30,"
         f"eq=brightness=-0.10:contrast=1.20:saturation=0.85,"
-        f"colorbalance=bs=0.06:ms=0.03:rs=-0.04,vignette=PI/4,setsar=1"
+        f"colorbalance=bs=0.06:bm=0.03:rs=-0.04,vignette=PI/4,setsar=1"
     )
     cmd = [
         "ffmpeg", "-y", "-i", img_path,
@@ -450,7 +458,6 @@ def render_reel(audio_dur, all_words):
         scene_images.append(img_path)
         time.sleep(2.0)
 
-    # Guarantee zero black screens even if a single scene failed both sources
     if not valid_images:
         fallback_img = fetch_stock_photo_backup("dark silhouette shadow", "fallback_base.jpg")
         if fallback_img:
