@@ -1,0 +1,29 @@
+name: Daily Psychology Reel
+on:
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  generate-reel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg, Fonts and Python packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          pip install pandas requests edge-tts
+
+      - name: Create 60s Psychology Reel
+        run: python make_reel.py
+
+      - name: Save Reel for Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: psychology-reel
+          path: final_reel.mp4
+          retention-days: 7
+          
