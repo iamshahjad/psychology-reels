@@ -5,8 +5,7 @@ from datetime import datetime, timedelta, timezone
 import edge_tts
 import pandas as pd
 
-SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTOGm9EL60tmmo-8wcSZk0BA2Mm1KF4j4GGAjGxcvdYh1YUKRnt1XCR0NpESlwhVc5KASgh6kp-flyJ/pub?output=csv"
-
+SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0Gm9EL60tmmo-8wcSZk0BA2Mm1KF4j4GGAjGxcvdYh1YUKRnt1XCrONpESlwhVc5KASgh6kp-fIyJ/pub?output=csv"
 # Male voice: "hi-IN-MadhurNeural" | Female voice: "hi-IN-SwaraNeural"
 VOICE = "hi-IN-MadhurNeural"
 
