@@ -12,12 +12,15 @@ import requests
 
 SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0Gm9EL60tmmo-8wcSZk0BA2Mm1KF4j4GGAjGxcvdYh1YUKRnt1XCrONpESlwhVc5KASgh6kp-fIyJ/pub?output=csv".strip()
 
-# Optional: GitHub Secrets me GEMINI_API_KEY add karne par Gemini har scene ka custom director prompt likhega
+# Optional: GitHub Secrets me GEMINI_API_KEY add karne par Gemini har scene ka custom prompt likhega
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+
+# Top header title jo poori reel me upar dikhega
+TOP_BANNER_TEXT = "DARK PSYCHOLOGY"
 
 # Deep & fast dark-psychology voice style
 VOICE = "hi-IN-MadhurNeural"
-VOICE_RATE = "+14%"
+VOICE_RATE = "+15%"
 VOICE_PITCH = "-6Hz"
 
 # Power words jo Red color me highlight honge
@@ -32,51 +35,61 @@ HIGHLIGHT_WORDS = {
     "ISTEMAL", "NAAM", "GROUP", "PAIR", "PAIRON"
 }
 
+NUMBER_WORD_MAP = {
+    "1": "1", "ek": "1", "one": "1", "pehla": "1", "first": "1",
+    "2": "2", "do": "2", "two": "2", "doosra": "2", "second": "2",
+    "3": "3", "teen": "3", "three": "3", "teesra": "3", "third": "3",
+    "4": "4", "chaar": "4", "char": "4", "four": "4", "chautha": "4", "fourth": "4",
+    "5": "5", "paanch": "5", "five": "5",
+}
+
 # Concrete visualizable scenes mapped to Hindi/Hinglish psychology concepts
 VISUAL_CONCEPTS = [
     (["pair", "pairon", "feet", "foot", "shoe", "shoes", "direction", "bahar", "nikalna", "exit"],
-     "low angle close up of dark dress shoes and feet pointing towards an open doorway in a dimly lit room, dramatic shadows, cinematic noir photography",
-     "shoes walking door shadow"),
+     "low angle close up of dark dress shoes walking towards a glowing doorway in deep shadow, moody noir film still",
+     "shoes walking shadow"),
     (["khamoshi", "silence", "silent", "chup", "teen second", "3 second", "sawal", "interrogat"],
-     "tense close up of a nervous man sitting across a dark table under a single overhead spotlight, deep shadows, psychological thriller scene",
-     "silhouette interrogation dark room"),
+     "dramatic noir silhouette of a man sitting under a single overhead spotlight in a dark interrogation room, tense shadows",
+     "silhouette spotlight dark"),
     (["laughter", "hans", "hanste", "laugh", "group", "bheed", "crowd", "dost", "friend"],
-     "group of people laughing together in a moody dimly lit lounge while one person secretly glances sideways at another, cinematic shallow depth of field",
-     "friends laughing dark party"),
+     "dramatic low key portrait of a mysterious person glancing sideways in a dark smoky lounge, crimson and teal rim light",
+     "man shadow portrait dark"),
     (["trust", "bharosa", "dekhta hai", "nazar", "eye", "eyes", "aankh", "aankhen", "gaze"],
-     "dramatic close up of piercing human eyes making intense eye contact in dark shadows with subtle crimson and teal rim lighting",
-     "human eye close up dark"),
+     "extreme macro close up of piercing human eyes in deep darkness with subtle crimson and teal rim lighting",
+     "human eye macro dark"),
     (["naam", "name", "alert", "brain", "dimag", "mind", "soch", "iq", "smart"],
-     "cinematic silhouette of a human head with glowing red neural synapse sparks lighting up inside the brain, dark moody noir background",
-     "brain silhouette dark neon"),
+     "cinematic silhouette of a human head with glowing red neural sparks inside the brain, dark moody noir background",
+     "brain silhouette dark"),
     (["jhooth", "jhuth", "lie", "liar", "irade", "mask", "nakab", "dhokha", "fake", "asli"],
-     "mysterious person holding a cracked porcelain mask half covering face in dark smoky shadows, crimson and teal rim light",
-     "person mask shadow dark"),
+     "mysterious figure holding a cracked mask in dark smoky shadows, dramatic crimson and teal rim lighting",
+     "mask shadow dark"),
     (["lip", "lips", "hoth", "dry", "lick", "mouth", "muh", "bol", "zuban"],
-     "dramatic macro side profile of a person lips and jawline in moody low key shadow lighting, dark cinematic thriller aesthetic",
-     "dramatic portrait shadow dark"),
+     "dramatic chiaroscuro side profile of a person face emerging from pitch black shadow, thriller movie lighting",
+     "portrait shadow chiaroscuro"),
     (["time", "samay", "ghadi", "watch", "clock", "waqt", "late"],
-     "close up of a dark luxury mechanical wristwatch in moody shadows with subtle smoke, cinematic macro photography",
-     "wristwatch dark macro"),
+     "macro close up of an antique dark mechanical pocket watch in moody smoke and shadows, dramatic rim light",
+     "pocket watch dark"),
     (["yawn", "ubasi", "neend", "sleep", "tired", "thak", "raat", "night"],
-     "silhouette standing beside a rain streaked window at midnight with moody dark blue city lights outside",
-     "rain window night silhouette"),
+     "lonely silhouette standing beside a rain streaked window at night with dark moody city bokeh",
+     "rain window night dark"),
     (["aura", "dominate", "power", "powerful", "shakti", "attitude", "king", "boss", "jeet"],
-     "confident dark suited silhouette walking forward through dramatic mist with crimson backlight, alpha aura cinematic shot",
-     "businessman silhouette smoke dark"),
+     "confident dark suited silhouette walking through dramatic smoke with crimson backlight, alpha aura shot",
+     "businessman silhouette smoke"),
     (["manipulat", "control", "chess", "chaal", "game", "trap", "jaal", "secret", "raaz"],
-     "dark obsidian chess king piece standing tall over fallen pieces on a wet reflective board, dramatic red rim light",
-     "chess pieces dark moody"),
+     "dark obsidian chess king piece standing over fallen pieces on a wet board, dramatic red rim light",
+     "chess pieces dark"),
     (["fear", "darr", "stress", "anxiety", "overthink", "dukhi", "sad", "akela"],
-     "lonely shadowy figure sitting in a dark room with a single sharp beam of cold light cutting across the floor",
-     "lonely person dark shadow"),
+     "shadowy figure sitting alone in a dark room with a single sharp beam of cold light cutting across the floor",
+     "lonely silhouette dark room"),
 ]
 
 FALLBACK_CONCEPTS = [
-    ("mysterious hooded figure standing in dark misty corridor, dramatic red and teal rim lighting, photorealistic", "hooded silhouette dark alley"),
-    ("dramatic chiaroscuro portrait of a thinker in deep shadow, moody noir thriller cinematography", "man silhouette shadow dark"),
-    ("glowing red hourglass in a pitch black room with floating dust motes, dark cinematic macro", "hourglass dark shadow"),
-    ("dark stormy ocean waves crashing against black cliffs at night under moody moonlight, cinematic", "dark stormy ocean night"),
+    ("mysterious hooded figure in a dark misty corridor, dramatic crimson and teal rim lighting, photorealistic", "hooded silhouette dark"),
+    ("dramatic chiaroscuro statue face half submerged in pitch black shadow, moody noir cinematography", "statue shadow dark"),
+    ("glowing red hourglass in a dark room with floating dust particles, cinematic macro photography", "hourglass dark"),
+    ("dark stormy clouds and lightning over silent mountains at midnight, dramatic moody atmosphere", "dark storm night"),
+    ("mysterious person standing under a flickering streetlamp in fog at night, noir thriller aesthetic", "streetlamp fog night"),
+    ("close up of hands clasped in deep shadow with dramatic rim lighting, psychological thriller style", "hands shadow dark"),
 ]
 
 
@@ -142,6 +155,25 @@ def build_word_chunks(all_words):
     return chunks
 
 
+def detect_trick_badges(all_words, total_dur):
+    badges = []
+    for idx in range(len(all_words) - 1):
+        w_curr = re.sub(r"[^a-z0-9]", "", all_words[idx][2].lower())
+        w_next = re.sub(r"[^a-z0-9]", "", all_words[idx + 1][2].lower())
+        if w_curr in {"number", "trick", "rule", "point"} and w_next in NUMBER_WORD_MAP:
+            num = NUMBER_WORD_MAP[w_next]
+            label = f"TRICK  #{num}"
+            if not badges or badges[-1][1] != label:
+                badges.append((all_words[idx][0], label))
+
+    events = []
+    for idx, (start_t, label) in enumerate(badges):
+        end_t = badges[idx + 1][0] if idx + 1 < len(badges) else total_dur
+        if end_t - start_t > 0.5:
+            events.append((start_t, end_t, label))
+    return events
+
+
 def build_visual_scenes(all_words, total_dur):
     if not all_words:
         return [(0.0, total_dur, "dark psychology mind control")]
@@ -149,20 +181,21 @@ def build_visual_scenes(all_words, total_dur):
     scenes = []
     seg_start = 0.0
     bucket_words = []
-    min_seg = 3.8
-    max_seg = 5.4
+    min_seg = 3.6
+    max_seg = 5.0
 
     for s, e, w in all_words:
         bucket_words.append(w)
         dur = e - seg_start
-        is_break = w.endswith(("।", ".", "!", "?", ",")) or w.lower() in {"number", "ek", "do", "teen", "chaar", "1", "2", "3", "4"}
-        if ((dur >= min_seg and is_break) or dur >= max_seg) and (total_dur - e) >= 2.2:
+        clean_w = re.sub(r"[^a-z0-9]", "", w.lower())
+        is_break = w.endswith(("।", ".", "!", "?", ",")) or clean_w in {"number", "trick", "rule"}
+        if ((dur >= min_seg and is_break) or dur >= max_seg) and (total_dur - e) >= 2.0:
             scenes.append((seg_start, e, " ".join(bucket_words)))
             seg_start = e
             bucket_words = []
 
     if bucket_words or seg_start < total_dur:
-        if scenes and (total_dur - seg_start) < 2.2:
+        if scenes and (total_dur - seg_start) < 2.0:
             prev_s, _, prev_txt = scenes[-1]
             scenes[-1] = (prev_s, total_dur, f"{prev_txt} {' '.join(bucket_words)}".strip())
         else:
@@ -181,7 +214,7 @@ def generate_prompts_with_gemini(scenes):
             "For each numbered Hindi/Hinglish narration line below, output a JSON array of objects "
             "with keys 'prompt' (vivid, concrete, photorealistic 9:16 vertical cinematic scene showing "
             "the exact physical action or metaphor in dark moody noir style with red and teal lighting, no text) "
-            "and 'search_query' (3-4 simple English keywords for stock photo backup).\n\n"
+            "and 'search_query' (3 simple English dark moody photo keywords).\n\n"
             f"{numbered_lines}"
         )
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
@@ -193,7 +226,7 @@ def generate_prompts_with_gemini(scenes):
             if match:
                 items = json.loads(match.group(0))
                 if isinstance(items, list) and len(items) == len(scenes):
-                    return [(str(x["prompt"]).strip(), str(x.get("search_query", "dark shadow silhouette")).strip()) for x in items]
+                    return [(str(x["prompt"]).strip(), str(x.get("search_query", "dark silhouette shadow")).strip()) for x in items]
     except Exception as e:
         print(f"Gemini director fallback: {e}")
     return None
@@ -215,7 +248,7 @@ def build_scene_specs(scenes):
         for c_idx, (keywords, _, _) in enumerate(VISUAL_CONCEPTS):
             score = sum(2 if k in lower else 0 for k in keywords)
             if c_idx in used_indices:
-                score -= 1
+                score -= 2
             if score > best_score:
                 best_score = score
                 best_idx = c_idx
@@ -252,7 +285,7 @@ def fetch_pollinations_image(prompt, out_path, seed):
     ]
     for idx, url in enumerate(urls):
         try:
-            resp = requests.get(url, headers=headers, timeout=45)
+            resp = requests.get(url, headers=headers, timeout=30)
             if resp.status_code == 200 and len(resp.content) > 12000:
                 with open(out_path, "wb") as f:
                     f.write(resp.content)
@@ -260,62 +293,73 @@ def fetch_pollinations_image(prompt, out_path, seed):
                     return out_path
         except Exception as e:
             print(f"Pollinations attempt {idx+1} failed: {e}")
-        time.sleep(2.5)
+        time.sleep(1.5)
     return None
 
 
-def fetch_stock_photo_backup(search_query, out_path, skip_index=0):
-    headers = {"User-Agent": "PsychologyReelsBot/1.0 (https://github.com/iamshahjad/psychology-reels)"}
-    try:
-        ov_url = f"https://api.openverse.org/v1/images/?q={quote(search_query)}&page_size=8"
-        resp = requests.get(ov_url, headers=headers, timeout=15)
-        if resp.status_code == 200:
-            results = resp.json().get("results", [])
-            for item in results[skip_index:] + results[:skip_index]:
-                img_url = item.get("url")
-                if not img_url:
-                    continue
-                img_resp = requests.get(img_url, headers=headers, timeout=20)
-                if img_resp.status_code == 200 and len(img_resp.content) > 15000:
-                    with open(out_path, "wb") as f:
-                        f.write(img_resp.content)
-                    if verify_decodable_image(out_path):
-                        return out_path
-    except Exception as e:
-        print(f"Openverse backup note: {e}")
+def fetch_unique_stock_photo(search_query, out_path, used_urls):
+    headers = {"User-Agent": "PsychologyReelsBot/2.0 (https://github.com/iamshahjad/psychology-reels)"}
+    queries_to_try = [search_query, "dark silhouette shadow", "dramatic portrait shadow", "dark night fog"]
 
-    try:
-        wm_url = (
-            "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
-            f"&gsrsearch=filetype:bitmap+{quote(search_query)}&gsrnamespace=6&gsrlimit=8"
-            "&prop=imageinfo&iiprop=url&iiurlwidth=1080&format=json"
-        )
-        resp = requests.get(wm_url, headers=headers, timeout=15)
-        if resp.status_code == 200:
-            pages = list(resp.json().get("query", {}).get("pages", {}).values())
-            for page in pages[skip_index:] + pages[:skip_index]:
-                info = page.get("imageinfo", [{}])[0]
-                img_url = info.get("thumburl") or info.get("url")
-                if not img_url:
-                    continue
-                img_resp = requests.get(img_url, headers=headers, timeout=20)
-                if img_resp.status_code == 200 and len(img_resp.content) > 15000:
-                    with open(out_path, "wb") as f:
-                        f.write(img_resp.content)
-                    if verify_decodable_image(out_path):
-                        return out_path
-    except Exception as e:
-        print(f"Wikimedia backup note: {e}")
+    for q in queries_to_try:
+        # 1. Openverse tall vertical photographs only
+        try:
+            ov_url = (
+                f"https://api.openverse.org/v1/images/?q={quote(q)}"
+                "&aspect_ratio=tall&category=photograph&mature=false&page_size=15"
+            )
+            resp = requests.get(ov_url, headers=headers, timeout=15)
+            if resp.status_code == 200:
+                for item in resp.json().get("results", []):
+                    img_url = item.get("url")
+                    if not img_url or img_url in used_urls:
+                        continue
+                    w, h = item.get("width") or 0, item.get("height") or 0
+                    if w and h and w > h:
+                        continue
+                    used_urls.add(img_url)
+                    img_resp = requests.get(img_url, headers=headers, timeout=18)
+                    if img_resp.status_code == 200 and len(img_resp.content) > 15000:
+                        with open(out_path, "wb") as f:
+                            f.write(img_resp.content)
+                        if verify_decodable_image(out_path):
+                            return out_path
+        except Exception as e:
+            print(f"Openverse note ({q}): {e}")
+
+        # 2. Wikimedia Commons fallback
+        try:
+            wm_url = (
+                "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+                f"&gsrsearch=filetype:bitmap+{quote(q)}&gsrnamespace=6&gsrlimit=12"
+                "&prop=imageinfo&iiprop=url&iiurlwidth=1080&format=json"
+            )
+            resp = requests.get(wm_url, headers=headers, timeout=15)
+            if resp.status_code == 200:
+                for page in resp.json().get("query", {}).get("pages", {}).values():
+                    info = page.get("imageinfo", [{}])[0]
+                    img_url = info.get("thumburl") or info.get("url")
+                    if not img_url or img_url in used_urls:
+                        continue
+                    used_urls.add(img_url)
+                    img_resp = requests.get(img_url, headers=headers, timeout=18)
+                    if img_resp.status_code == 200 and len(img_resp.content) > 15000:
+                        with open(out_path, "wb") as f:
+                            f.write(img_resp.content)
+                        if verify_decodable_image(out_path):
+                            return out_path
+        except Exception as e:
+            print(f"Wikimedia note ({q}): {e}")
 
     return None
 
 
-def build_animated_scene_clip(idx, img_path, seg_dur, out_clip, tight_crop=False):
+def build_animated_scene_clip(idx, img_path, seg_dur, out_clip):
     if not img_path or not os.path.exists(img_path):
         cmd = [
             "ffmpeg", "-y",
             "-f", "lavfi", "-i", f"color=c=#0a111a:s=1080x1920:r=30:d={seg_dur:.3f}",
-            "-vf", "noise=alls=18:allf=t+u,vignette=PI/3,setsar=1",
+            "-vf", "noise=alls=20:allf=t+u,vignette=PI/3,setsar=1",
             "-c:v", "libx264", "-preset", "fast", "-crf", "22",
             "-pix_fmt", "yuv420p", out_clip
         ]
@@ -325,21 +369,23 @@ def build_animated_scene_clip(idx, img_path, seg_dur, out_clip, tight_crop=False
     frames = max(15, int(round(seg_dur * 30)))
     f_denom = max(frames - 1, 1)
 
+    # Punchy cinematic camera motion
     motions = [
-        f"z='1.0+0.18*min(on/{f_denom},1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
-        f"z='1.18-0.18*min(on/{f_denom},1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
-        f"z='1.16':x='(iw-iw/zoom)*min(on/{f_denom},1)':y='ih/2-(ih/zoom/2)'",
-        f"z='1.06+0.12*min(on/{f_denom},1)':x='(iw-iw/zoom)*(1-min(on/{f_denom},1))':y='ih/2-(ih/zoom/2)'",
+        f"z='1.0+0.22*min(on/{f_denom},1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
+        f"z='1.22-0.22*min(on/{f_denom},1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
+        f"z='1.18':x='(iw-iw/zoom)*min(on/{f_denom},1)':y='ih/2-(ih/zoom/2)'",
+        f"z='1.08+0.14*min(on/{f_denom},1)':x='(iw-iw/zoom)*(1-min(on/{f_denom},1))':y='ih/2-(ih/zoom/2)'",
     ]
     zp = motions[idx % len(motions)]
 
-    extra_crop = "crop=1530:2720," if tight_crop else ""
     vf = (
         f"scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
-        f"crop=1980:3520,{extra_crop}"
+        f"crop=1980:3520,"
         f"zoompan={zp}:d={frames}:s=1080x1920:fps=30,"
-        f"eq=brightness=-0.10:contrast=1.20:saturation=0.85,"
-        f"colorbalance=bs=0.06:bm=0.03:rs=-0.04,vignette=PI/4,setsar=1"
+        f"eq=brightness=-0.12:contrast=1.22:saturation=0.82,"
+        f"colorbalance=bs=0.06:bm=0.03:rs=-0.04,"
+        f"noise=alls=9:allf=t,"
+        f"vignette=PI/4,fade=t=in:st=0:d=0.12:color=black,setsar=1"
     )
     cmd = [
         "ffmpeg", "-y", "-i", img_path,
@@ -389,6 +435,7 @@ async def generate_voice_and_subs(script_text):
         all_words = [(idx * step, (idx + 1) * step, w) for idx, w in enumerate(words)]
 
     chunks = build_word_chunks(all_words)
+    trick_badges = detect_trick_badges(all_words, audio_dur + 0.5)
 
     ass_header = """[Script Info]
 ScriptType: v4.00+
@@ -397,19 +444,35 @@ PlayResY: 1920
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Noto Sans,94,&H00FFFFFF,&H002626FF,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,9,4,2,70,70,470,1
+Style: Default,Noto Sans,98,&H00FFFFFF,&H002626FF,&H00000000,&HB0000000,-1,0,0,0,100,100,1,0,1,9,5,2,70,70,450,1
+Style: Header,Noto Sans,46,&H00FFFFFF,&H002626FF,&H001E1EE6,&HB0000000,-1,0,0,0,100,100,4,0,3,14,0,8,60,60,130,1
+Style: TrickBadge,Noto Sans,50,&H00FFFFFF,&H002626FF,&H002020E8,&H002020E8,-1,0,0,0,100,100,3,0,3,16,0,2,60,60,615,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [ass_header]
+
+    # Permanent Top Topic Banner
+    lines.append(
+        f"Dialogue: 2,0:00:00.00,{format_ass_time(audio_dur + 0.5)},Header,,0,0,0,,  {TOP_BANNER_TEXT}  "
+    )
+
+    # Dynamic Trick #1, #2, #3, #4 Pop-up Badges
+    for start_t, end_t, label in trick_badges:
+        badge_anim = r"{\fscx118\fscy118\t(0,110,\fscx100\fscy100)}  " + label + "  "
+        lines.append(
+            f"Dialogue: 2,{format_ass_time(start_t)},{format_ass_time(end_t)},TrickBadge,,0,0,0,,{badge_anim}"
+        )
+
+    # Main Punchy Captions
     for idx, (s, e, txt) in enumerate(chunks):
         next_s = chunks[idx + 1][0] if idx + 1 < len(chunks) else audio_dur
         end_time = max(e, next_s)
         styled_txt = style_caption_words(txt)
-        pop_anim = r"{\fscx124\fscy124\t(0,85,\fscx100\fscy100)}" + styled_txt
+        pop_anim = r"{\fscx126\fscy126\t(0,80,\fscx100\fscy100)}" + styled_txt
         lines.append(
-            f"Dialogue: 0,{format_ass_time(s)},{format_ass_time(end_time)},Default,,0,0,0,,{pop_anim}"
+            f"Dialogue: 1,{format_ass_time(s)},{format_ass_time(end_time)},Default,,0,0,0,,{pop_anim}"
         )
 
     with open("captions.ass", "w", encoding="utf-8") as f:
@@ -418,59 +481,82 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     return audio_dur, all_words
 
 
-def generate_dark_bgm(duration):
+def build_mixed_audio(total_dur, cut_times):
+    # 1. Rhythmic dark thriller pulse + sub-bass drone
+    subprocess.run([
+        "ffmpeg", "-y",
+        "-f", "lavfi", "-i", f"sine=frequency=55:sample_rate=44100:duration={total_dur:.2f}",
+        "-f", "lavfi", "-i", f"sine=frequency=82.4:sample_rate=44100:duration={total_dur:.2f}",
+        "-f", "lavfi", "-i", f"anoisesrc=color=brown:sample_rate=44100:duration={total_dur:.2f}",
+        "-filter_complex",
+        "[0:a]volume=0.45,tremolo=f=2.1:d=0.80[b1];"
+        "[1:a]volume=0.22,tremolo=f=0.55:d=0.75[b2];"
+        "[2:a]lowpass=f=160,volume=0.30[n1];"
+        "[b1][b2][n1]amix=inputs=3:duration=first[out]",
+        "-map", "[out]", "-ac", "2", "auto_bgm.wav"
+    ], check=True)
+
+    # 2. Single 0.35s cinematic whoosh + sub-thump SFX
+    subprocess.run([
+        "ffmpeg", "-y",
+        "-f", "lavfi", "-i", "sine=frequency=72:sample_rate=44100:duration=0.35",
+        "-f", "lavfi", "-i", "anoisesrc=color=pink:sample_rate=44100:duration=0.35",
+        "-filter_complex",
+        "[0:a]afade=t=out:st=0.03:d=0.32,volume=0.85[sub];"
+        "[1:a]lowpass=f=1200,highpass=f=250,afade=t=in:st=0:d=0.10,afade=t=out:st=0.12:d=0.23,volume=0.45[wh];"
+        "[sub][wh]amix=inputs=2:duration=first[out]",
+        "-map", "[out]", "-ac", "2", "sfx_hit.wav"
+    ], check=True)
+
+    # 3. Mix Voice + Dark BGM + Scene-Transition SFX
     cmd = [
         "ffmpeg", "-y",
-        "-f", "lavfi", "-i", f"sine=frequency=55:sample_rate=44100:duration={duration:.2f}",
-        "-f", "lavfi", "-i", f"sine=frequency=82.4:sample_rate=44100:duration={duration:.2f}",
-        "-f", "lavfi", "-i", f"anoisesrc=color=brown:sample_rate=44100:duration={duration:.2f}",
-        "-filter_complex",
-        "[0:a]volume=0.40,tremolo=f=1.4:d=0.65[b1];"
-        "[1:a]volume=0.20,tremolo=f=0.5:d=0.70[b2];"
-        "[2:a]lowpass=f=170,volume=0.28[n1];"
-        "[b1][b2][n1]amix=inputs=3:duration=first[out]",
-        "-map", "[out]", "auto_bgm.wav"
+        "-i", "voice.mp3",
+        "-stream_loop", "-1", "-i", "auto_bgm.wav"
     ]
+    filter_parts = [
+        "[0:a]volume=1.35[va]",
+        "[1:a]volume=0.26[ba]"
+    ]
+    mix_labels = ["[va]", "[ba]"]
+
+    valid_cuts = [t for t in cut_times if 0.2 <= t <= (total_dur - 0.4)]
+    for idx, t_sec in enumerate(valid_cuts):
+        in_idx = idx + 2
+        ms = int(round(t_sec * 1000))
+        cmd.extend(["-i", "sfx_hit.wav"])
+        filter_parts.append(f"[{in_idx}:a]adelay={ms}|{ms},volume=0.45[sfx{idx}]")
+        mix_labels.append(f"[sfx{idx}]")
+
+    filter_parts.append(f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first[aout]")
+    cmd.extend([
+        "-filter_complex", ";".join(filter_parts),
+        "-map", "[aout]", "-t", f"{total_dur:.2f}",
+        "-c:a", "aac", "-b:a", "128k", "mixed_audio.m4a"
+    ])
     subprocess.run(cmd, check=True)
-    return "auto_bgm.wav"
+    return "mixed_audio.m4a"
 
 
 def render_reel(audio_dur, all_words):
     total_dur = min(audio_dur + 0.5, 59.5)
-    bgm_file = "music.mp3" if os.path.exists("music.mp3") else generate_dark_bgm(total_dur)
-
     scenes = build_visual_scenes(all_words, total_dur)
     specs = build_scene_specs(scenes)
     base_seed = int(datetime.now().timestamp()) % 100000
 
-    valid_images = []
-    scene_images = []
-
-    for i, ((_, _, seg_text), (prompt, stock_q)) in enumerate(zip(scenes, specs)):
-        print(f"Scene {i+1}/{len(scenes)} [{seg_text[:45]}...] -> {prompt[:70]}...")
-        out_img = f"scene_{i}.jpg"
-        img_path = fetch_pollinations_image(prompt, out_img, base_seed + i * 37)
-        if not img_path:
-            print(f"Scene {i+1}: Using real photo backup for '{stock_q}'")
-            img_path = fetch_stock_photo_backup(stock_q, out_img, skip_index=i % 4)
-        if img_path:
-            valid_images.append(img_path)
-        scene_images.append(img_path)
-        time.sleep(2.0)
-
-    if not valid_images:
-        fallback_img = fetch_stock_photo_backup("dark silhouette shadow", "fallback_base.jpg")
-        if fallback_img:
-            valid_images.append(fallback_img)
-
+    used_urls = set()
     scene_clips = []
-    for i, ((s_start, s_end, _), img_path) in enumerate(zip(scenes, scene_images)):
+
+    for i, ((s_start, s_end, seg_text), (prompt, stock_q)) in enumerate(zip(scenes, specs)):
         seg_dur = max(0.5, s_end - s_start)
-        tight_crop = False
-        if not img_path and valid_images:
-            img_path = valid_images[i % len(valid_images)]
-            tight_crop = True
-        clip_path = build_animated_scene_clip(i, img_path, seg_dur, f"scene_{i}.mp4", tight_crop=tight_crop)
+        print(f"Scene {i+1}/{len(scenes)} [{seg_text[:40]}...]")
+        out_img = f"scene_{i}.jpg"
+        img_path = fetch_pollinations_image(prompt, out_img, base_seed + i * 41)
+        if not img_path:
+            print(f"Scene {i+1}: Fetching unique vertical dark photo for '{stock_q}'")
+            img_path = fetch_unique_stock_photo(stock_q, out_img, used_urls)
+
+        clip_path = build_animated_scene_clip(i, img_path, seg_dur, f"scene_{i}.mp4")
         scene_clips.append(clip_path)
 
     with open("clips.txt", "w", encoding="utf-8") as f:
@@ -482,24 +568,28 @@ def render_reel(audio_dur, all_words):
         check=True
     )
 
+    cut_times = [s_start for (s_start, _, _) in scenes]
+    mixed_audio = build_mixed_audio(total_dur, cut_times)
+
+    # Captions + Top Banner + Trick Badges + Animated Bottom Red Progress Bar
+    vf_final = (
+        f"ass=captions.ass,"
+        f"drawbox=x=0:y=ih-12:w='iw*min(t/{total_dur:.2f},1)':h=12:color=0xE61E1E@0.90:t=fill"
+    )
+
     cmd = [
         "ffmpeg", "-y",
         "-i", "merged_video.mp4",
-        "-i", "voice.mp3",
-        "-stream_loop", "-1", "-i", bgm_file,
-        "-filter_complex",
-        "[0:v]ass=captions.ass[vout];"
-        "[1:a]volume=1.35[va];[2:a]volume=0.22[ba];"
-        "[va][ba]amix=inputs=2:duration=first[aout]",
-        "-map", "[vout]",
-        "-map", "[aout]",
+        "-i", mixed_audio,
+        "-vf", vf_final,
+        "-map", "0:v",
+        "-map", "1:a",
         "-t", f"{total_dur:.2f}",
         "-c:v", "libx264",
         "-preset", "fast",
         "-crf", "22",
         "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "128k",
+        "-c:a", "copy",
         "final_reel.mp4"
     ]
     subprocess.run(cmd, check=True)
