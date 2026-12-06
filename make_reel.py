@@ -12,7 +12,7 @@ import requests
 
 SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0Gm9EL60tmmo-8wcSZk0BA2Mm1KF4j4GGAjGxcvdYh1YUKRnt1XCrONpESlwhVc5KASgh6kp-fIyJ/pub?output=csv".strip()
 
-# Optional: GitHub Secrets me GEMINI_API_KEY add karne par Gemini har scene ka cinematic prompt likhega
+# Optional: GitHub Secrets me GEMINI_API_KEY add karne par Gemini har scene ka custom director prompt likhega
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
 # Deep & fast dark-psychology voice style
@@ -26,9 +26,58 @@ HIGHLIGHT_WORDS = {
     "DOMINATE", "AURA", "SECRET", "FEAR", "POWER", "POWERFUL", "MANIPULATION",
     "CONFUSE", "SMART", "BRAIN", "SILENT", "EYE", "CONTACT", "ATTITUDE",
     "EMBARRASSED", "CRORE", "KHATARNAK", "DIMAG", "SHAKTI", "AAKHEN", "CHUP",
-    "DARR", "JEET", "HAAR", "ASLI", "SACH", "JHUTH", "DEKHO", "SUNO", "KABHI",
-    "MAT", "NEVER", "ALWAYS", "STOP", "YES", "NO", "1", "2", "3"
+    "DARR", "JEET", "HAAR", "ASLI", "SACH", "JHUTH", "JHOOTH", "DEKHO", "DEKHEIN",
+    "SUNO", "KABHI", "MAT", "NEVER", "ALWAYS", "STOP", "YES", "NO", "1", "2", "3",
+    "4", "IRADE", "PAKADNE", "DIRECTION", "KHAMOSHI", "LAUGHTER", "TRUST", "ALERT",
+    "ISTEMAL", "NAAM", "GROUP", "PAIR", "PAIRON"
 }
+
+# Concrete visualizable scenes mapped to Hindi/Hinglish psychology concepts
+VISUAL_CONCEPTS = [
+    (["pair", "pairon", "feet", "foot", "shoe", "shoes", "direction", "bahar", "nikalna", "exit"],
+     "low angle close up of dark dress shoes and feet pointing towards an open doorway in a dimly lit room, dramatic shadows, cinematic noir photography",
+     "shoes walking door shadow"),
+    (["khamoshi", "silence", "silent", "chup", "teen second", "3 second", "sawal", "interrogat"],
+     "tense close up of a nervous man sitting across a dark table under a single overhead spotlight, deep shadows, psychological thriller scene",
+     "silhouette interrogation dark room"),
+    (["laughter", "hans", "hanste", "laugh", "group", "bheed", "crowd", "dost", "friend"],
+     "group of people laughing together in a moody dimly lit lounge while one person secretly glances sideways at another, cinematic shallow depth of field",
+     "friends laughing dark party"),
+    (["trust", "bharosa", "dekhta hai", "nazar", "eye", "eyes", "aankh", "aankhen", "gaze"],
+     "dramatic close up of piercing human eyes making intense eye contact in dark shadows with subtle crimson and teal rim lighting",
+     "human eye close up dark"),
+    (["naam", "name", "alert", "brain", "dimag", "mind", "soch", "iq", "smart"],
+     "cinematic silhouette of a human head with glowing red neural synapse sparks lighting up inside the brain, dark moody noir background",
+     "brain silhouette dark neon"),
+    (["jhooth", "jhuth", "lie", "liar", "irade", "mask", "nakab", "dhokha", "fake", "asli"],
+     "mysterious person holding a cracked porcelain mask half covering face in dark smoky shadows, crimson and teal rim light",
+     "person mask shadow dark"),
+    (["lip", "lips", "hoth", "dry", "lick", "mouth", "muh", "bol", "zuban"],
+     "dramatic macro side profile of a person lips and jawline in moody low key shadow lighting, dark cinematic thriller aesthetic",
+     "dramatic portrait shadow dark"),
+    (["time", "samay", "ghadi", "watch", "clock", "waqt", "late"],
+     "close up of a dark luxury mechanical wristwatch in moody shadows with subtle smoke, cinematic macro photography",
+     "wristwatch dark macro"),
+    (["yawn", "ubasi", "neend", "sleep", "tired", "thak", "raat", "night"],
+     "silhouette standing beside a rain streaked window at midnight with moody dark blue city lights outside",
+     "rain window night silhouette"),
+    (["aura", "dominate", "power", "powerful", "shakti", "attitude", "king", "boss", "jeet"],
+     "confident dark suited silhouette walking forward through dramatic mist with crimson backlight, alpha aura cinematic shot",
+     "businessman silhouette smoke dark"),
+    (["manipulat", "control", "chess", "chaal", "game", "trap", "jaal", "secret", "raaz"],
+     "dark obsidian chess king piece standing tall over fallen pieces on a wet reflective board, dramatic red rim light",
+     "chess pieces dark moody"),
+    (["fear", "darr", "stress", "anxiety", "overthink", "dukhi", "sad", "akela"],
+     "lonely shadowy figure sitting in a dark room with a single sharp beam of cold light cutting across the floor",
+     "lonely person dark shadow"),
+]
+
+FALLBACK_CONCEPTS = [
+    ("mysterious hooded figure standing in dark misty corridor, dramatic red and teal rim lighting, photorealistic", "hooded silhouette dark alley"),
+    ("dramatic chiaroscuro portrait of a thinker in deep shadow, moody noir thriller cinematography", "man silhouette shadow dark"),
+    ("glowing red hourglass in a pitch black room with floating dust motes, dark cinematic macro", "hourglass dark shadow"),
+    ("dark stormy ocean waves crashing against black cliffs at night under moody moonlight, cinematic", "dark stormy ocean night"),
+]
 
 
 def get_script():
@@ -100,36 +149,26 @@ def build_visual_scenes(all_words, total_dur):
     scenes = []
     seg_start = 0.0
     bucket_words = []
-    target_seg = 4.2
+    min_seg = 3.8
+    max_seg = 5.4
 
     for s, e, w in all_words:
         bucket_words.append(w)
-        if (e - seg_start) >= target_seg and (total_dur - e) >= 2.0:
+        dur = e - seg_start
+        is_break = w.endswith(("।", ".", "!", "?", ",")) or w.lower() in {"number", "ek", "do", "teen", "chaar", "1", "2", "3", "4"}
+        if ((dur >= min_seg and is_break) or dur >= max_seg) and (total_dur - e) >= 2.2:
             scenes.append((seg_start, e, " ".join(bucket_words)))
             seg_start = e
             bucket_words = []
 
     if bucket_words or seg_start < total_dur:
-        if scenes and (total_dur - seg_start) < 2.0:
+        if scenes and (total_dur - seg_start) < 2.2:
             prev_s, _, prev_txt = scenes[-1]
             scenes[-1] = (prev_s, total_dur, f"{prev_txt} {' '.join(bucket_words)}".strip())
         else:
             scenes.append((seg_start, total_dur, " ".join(bucket_words)))
 
     return scenes
-
-
-def translate_to_english(text):
-    try:
-        url = f"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q={quote(text)}"
-        resp = requests.get(url, timeout=10)
-        if resp.status_code == 200:
-            data = resp.json()
-            translated = "".join(part[0] for part in data[0] if part[0])
-            return translated.strip()
-    except Exception:
-        pass
-    return text
 
 
 def generate_prompts_with_gemini(scenes):
@@ -139,10 +178,10 @@ def generate_prompts_with_gemini(scenes):
         numbered_lines = "\n".join(f"{i+1}. {txt}" for i, (_, _, txt) in enumerate(scenes))
         instruction = (
             "You are a viral dark-psychology YouTube Shorts visual director. "
-            "For each numbered Hindi/Hinglish narration line below, write a vivid, "
-            "photorealistic 9:16 vertical cinematic scene prompt depicting the exact action, "
-            "subject, or emotion of that line in dark moody noir style with crimson red and teal "
-            "rim lighting. Return ONLY a JSON array of strings, same length as input, no text in image.\n\n"
+            "For each numbered Hindi/Hinglish narration line below, output a JSON array of objects "
+            "with keys 'prompt' (vivid, concrete, photorealistic 9:16 vertical cinematic scene showing "
+            "the exact physical action or metaphor in dark moody noir style with red and teal lighting, no text) "
+            "and 'search_query' (3-4 simple English keywords for stock photo backup).\n\n"
             f"{numbered_lines}"
         )
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
@@ -152,103 +191,152 @@ def generate_prompts_with_gemini(scenes):
             raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
             match = re.search(r"\[.*\]", raw_text, re.DOTALL)
             if match:
-                prompts = json.loads(match.group(0))
-                if isinstance(prompts, list) and len(prompts) == len(scenes):
-                    return [str(p).strip() for p in prompts]
+                items = json.loads(match.group(0))
+                if isinstance(items, list) and len(items) == len(scenes):
+                    return [(str(x["prompt"]).strip(), str(x.get("search_query", "dark shadow silhouette")).strip()) for x in items]
     except Exception as e:
-        print(f"Gemini prompt fallback: {e}")
+        print(f"Gemini director fallback: {e}")
     return None
 
 
-def build_scene_prompts(scenes):
-    gemini_prompts = generate_prompts_with_gemini(scenes)
-    if gemini_prompts:
+def build_scene_specs(scenes):
+    gemini_specs = generate_prompts_with_gemini(scenes)
+    if gemini_specs:
         print("Using Gemini AI Director prompts for every scene.")
-        return gemini_prompts
+        return gemini_specs
 
-    shots = [
-        "cinematic close up shot",
-        "dramatic medium shot",
-        "moody low angle shot",
-        "atmospheric over-the-shoulder shot",
-    ]
-    prompts = []
+    specs = []
+    used_indices = set()
     for idx, (_, _, seg_text) in enumerate(scenes):
-        eng_meaning = translate_to_english(seg_text)
-        prompt = (
-            f"Dark psychology viral reel scene showing: {eng_meaning}. "
-            f"{shots[idx % len(shots)]}, dark moody noir atmosphere, dramatic crimson red and "
-            "deep teal rim lighting, shadows, photorealistic, vertical 9:16, 8k, no text, no watermark"
-        )
-        prompts.append(prompt)
-    return prompts
+        lower = seg_text.lower()
+        best_score = 0
+        best_idx = -1
+
+        for c_idx, (keywords, _, _) in enumerate(VISUAL_CONCEPTS):
+            score = sum(2 if k in lower else 0 for k in keywords)
+            if c_idx in used_indices:
+                score -= 1
+            if score > best_score:
+                best_score = score
+                best_idx = c_idx
+
+        if best_score > 0 and best_idx >= 0:
+            used_indices.add(best_idx)
+            _, base_prompt, stock_q = VISUAL_CONCEPTS[best_idx]
+        else:
+            base_prompt, stock_q = FALLBACK_CONCEPTS[idx % len(FALLBACK_CONCEPTS)]
+
+        full_prompt = f"{base_prompt}, vertical 9:16 composition, 8k photorealistic, no text, no watermark"
+        specs.append((full_prompt, stock_q))
+
+    return specs
 
 
-def is_valid_image(data):
-    if not data or len(data) < 8000:
+def verify_decodable_image(filepath):
+    if not filepath or not os.path.exists(filepath) or os.path.getsize(filepath) < 10000:
         return False
-    return data.startswith(b"\xff\xd8") or data.startswith(b"\x89PNG") or data[:4] == b"RIFF"
+    cmd = ["ffmpeg", "-v", "error", "-i", filepath, "-frames:v", "1", "-f", "null", "-"]
+    res = subprocess.run(cmd, capture_output=True)
+    return res.returncode == 0
 
 
-def fetch_scene_image(prompt, out_path, seed):
+def fetch_pollinations_image(prompt, out_path, seed):
     encoded = quote(prompt)
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"
     }
-    models = ["turbo", "flux", "turbo"]
-    for attempt, model in enumerate(models):
-        url = (
-            f"https://image.pollinations.ai/prompt/{encoded}"
-            f"?width=768&height=1344&model={model}&seed={seed + attempt * 31}&nologo=true"
-        )
+    urls = [
+        f"https://image.pollinations.ai/prompt/{encoded}?width=768&height=1344&seed={seed}&nologo=true",
+        f"https://image.pollinations.ai/prompt/{encoded}?width=768&height=1344&model=turbo&seed={seed + 19}&nologo=true",
+    ]
+    for idx, url in enumerate(urls):
         try:
             resp = requests.get(url, headers=headers, timeout=45)
-            if resp.status_code == 200 and is_valid_image(resp.content):
+            if resp.status_code == 200 and len(resp.content) > 12000:
                 with open(out_path, "wb") as f:
                     f.write(resp.content)
-                return out_path
-            print(f"Attempt {attempt+1} invalid response ({resp.status_code}, {len(resp.content)} bytes)")
+                if verify_decodable_image(out_path):
+                    return out_path
         except Exception as e:
-            print(f"Attempt {attempt+1} error for {out_path}: {e}")
-        time.sleep(3.5)
+            print(f"Pollinations attempt {idx+1} failed: {e}")
+        time.sleep(2.5)
     return None
 
 
-def build_animated_scene_clip(idx, img_path, seg_dur, out_clip):
+def fetch_stock_photo_backup(search_query, out_path, skip_index=0):
+    headers = {"User-Agent": "PsychologyReelsBot/1.0 (https://github.com/iamshahjad/psychology-reels)"}
+    # 1. Try Openverse free CC photo API
+    try:
+        ov_url = f"https://api.openverse.org/v1/images/?q={quote(search_query)}&page_size=8"
+        resp = requests.get(ov_url, headers=headers, timeout=15)
+        if resp.status_code == 200:
+            results = resp.json().get("results", [])
+            for item in results[skip_index:] + results[:skip_index]:
+                img_url = item.get("url")
+                if not img_url:
+                    continue
+                img_resp = requests.get(img_url, headers=headers, timeout=20)
+                if img_resp.status_code == 200 and len(img_resp.content) > 15000:
+                    with open(out_path, "wb") as f:
+                        f.write(img_resp.content)
+                    if verify_decodable_image(out_path):
+                        return out_path
+    except Exception as e:
+        print(f"Openverse backup note: {e}")
+
+    # 2. Try Wikimedia Commons search API
+    try:
+        wm_url = (
+            "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+            f"&gsrsearch=filetype:bitmap+{quote(search_query)}&gsrnamespace=6&gsrlimit=8"
+            "&prop=imageinfo&iiprop=url&iiurlwidth=1080&format=json"
+        )
+        resp = requests.get(wm_url, headers=headers, timeout=15)
+        if resp.status_code == 200:
+            pages = list(resp.json().get("query", {}).get("pages", {}).values())
+            for page in pages[skip_index:] + pages[:skip_index]:
+                info = page.get("imageinfo", [{}])[0]
+                img_url = info.get("thumburl") or info.get("url")
+                if not img_url:
+                    continue
+                img_resp = requests.get(img_url, headers=headers, timeout=20)
+                if img_resp.status_code == 200 and len(img_resp.content) > 15000:
+                    with open(out_path, "wb") as f:
+                        f.write(img_resp.content)
+                    if verify_decodable_image(out_path):
+                        return out_path
+    except Exception as e:
+        print(f"Wikimedia backup note: {e}")
+
+    return None
+
+
+def build_animated_scene_clip(idx, img_path, seg_dur, out_clip, tight_crop=False):
     frames = max(15, int(round(seg_dur * 30)))
     f_denom = max(frames - 1, 1)
 
-    # 2160x3840 supersampling se zoompan bilkul smooth video motion banata hai
     motions = [
         f"z='1.0+0.18*min(on/{f_denom},1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
         f"z='1.18-0.18*min(on/{f_denom},1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
         f"z='1.16':x='(iw-iw/zoom)*min(on/{f_denom},1)':y='ih/2-(ih/zoom/2)'",
-        f"z='1.06+0.10*min(on/{f_denom},1)':x='(iw-iw/zoom)*(1-min(on/{f_denom},1))':y='ih/2-(ih/zoom/2)'",
+        f"z='1.06+0.12*min(on/{f_denom},1)':x='(iw-iw/zoom)*(1-min(on/{f_denom},1))':y='ih/2-(ih/zoom/2)'",
     ]
+    zp = motions[idx % len(motions)]
 
-    if img_path and os.path.exists(img_path):
-        zp = motions[idx % len(motions)]
-        vf = (
-            f"scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
-            f"zoompan={zp}:d={frames}:s=1080x1920:fps=30,"
-            f"eq=brightness=-0.08:contrast=1.15:saturation=0.92,vignette=PI/4,setsar=1"
-        )
-        cmd = [
-            "ffmpeg", "-y", "-i", img_path,
-            "-vf", vf, "-t", f"{seg_dur:.3f}",
-            "-c:v", "libx264", "-preset", "fast", "-crf", "21",
-            "-pix_fmt", "yuv420p", out_clip
-        ]
-        res = subprocess.run(cmd, capture_output=True)
-        if res.returncode == 0 and os.path.exists(out_clip):
-            return out_clip
-
-    # Bina bg.mp4 ke built-in dark atmospheric motion fallback
+    # Crop outer 8% (1980x3520 from 2160x3840) to eliminate any bottom-right watermark
+    extra_crop = "crop=1530:2720," if tight_crop else ""
+    vf = (
+        f"scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
+        f"crop=1980:3520,{extra_crop}"
+        f"zoompan={zp}:d={frames}:s=1080x1920:fps=30,"
+        f"eq=brightness=-0.10:contrast=1.20:saturation=0.85,"
+        f"colorbalance=bs=0.06:ms=0.03:rs=-0.04,vignette=PI/4,setsar=1"
+    )
     cmd = [
-        "ffmpeg", "-y",
-        "-f", "lavfi", "-i", f"color=c=#0a0f18:s=1080x1920:r=30:d={seg_dur:.3f}",
-        "-vf", "noise=alls=20:allf=t+u,vignette=PI/3,setsar=1",
-        "-c:v", "libx264", "-preset", "fast", "-crf", "22",
+        "ffmpeg", "-y", "-i", img_path,
+        "-vf", vf, "-t", f"{seg_dur:.3f}",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "21",
         "-pix_fmt", "yuv420p", out_clip
     ]
     subprocess.run(cmd, check=True)
@@ -344,18 +432,39 @@ def render_reel(audio_dur, all_words):
     bgm_file = "music.mp3" if os.path.exists("music.mp3") else generate_dark_bgm(total_dur)
 
     scenes = build_visual_scenes(all_words, total_dur)
-    prompts = build_scene_prompts(scenes)
+    specs = build_scene_specs(scenes)
     base_seed = int(datetime.now().timestamp()) % 100000
 
+    valid_images = []
+    scene_images = []
+
+    for i, ((_, _, seg_text), (prompt, stock_q)) in enumerate(zip(scenes, specs)):
+        print(f"Scene {i+1}/{len(scenes)} [{seg_text[:45]}...] -> {prompt[:70]}...")
+        out_img = f"scene_{i}.jpg"
+        img_path = fetch_pollinations_image(prompt, out_img, base_seed + i * 37)
+        if not img_path:
+            print(f"Scene {i+1}: Using real photo backup for '{stock_q}'")
+            img_path = fetch_stock_photo_backup(stock_q, out_img, skip_index=i % 4)
+        if img_path:
+            valid_images.append(img_path)
+        scene_images.append(img_path)
+        time.sleep(2.0)
+
+    # Guarantee zero black screens even if a single scene failed both sources
+    if not valid_images:
+        fallback_img = fetch_stock_photo_backup("dark silhouette shadow", "fallback_base.jpg")
+        if fallback_img:
+            valid_images.append(fallback_img)
+
     scene_clips = []
-    for i, ((s_start, s_end, _), prompt) in enumerate(zip(scenes, prompts)):
+    for i, ((s_start, s_end, _), img_path) in enumerate(zip(scenes, scene_images)):
         seg_dur = max(0.5, s_end - s_start)
-        print(f"Scene {i+1}/{len(scenes)}: {prompt[:85]}...")
-        img_path = fetch_scene_image(prompt, f"scene_{i}.jpg", base_seed + i * 29)
-        print(f"Scene {i+1}/{len(scenes)} image status: {'OK' if img_path else 'Fallback'}")
-        clip_path = build_animated_scene_clip(i, img_path, seg_dur, f"scene_{i}.mp4")
+        tight_crop = False
+        if not img_path and valid_images:
+            img_path = valid_images[i % len(valid_images)]
+            tight_crop = True
+        clip_path = build_animated_scene_clip(i, img_path, seg_dur, f"scene_{i}.mp4", tight_crop=tight_crop)
         scene_clips.append(clip_path)
-        time.sleep(2.5)
 
     with open("clips.txt", "w", encoding="utf-8") as f:
         for c in scene_clips:
