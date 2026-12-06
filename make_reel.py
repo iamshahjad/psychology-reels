@@ -12,7 +12,7 @@ import requests
 
 SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT0Gm9EL60tmmo-8wcSZk0BA2Mm1KF4j4GGAjGxcvdYh1YUKRnt1XCrONpESlwhVc5KASgh6kp-fIyJ/pub?output=csv".strip()
 
-# Optional: Agar aap GitHub Secrets me GEMINI_API_KEY daal dein toh Gemini khud har scene ka director prompt likhega
+# Optional: GitHub Secrets me GEMINI_API_KEY add karne par Gemini har scene ka cinematic prompt likhega
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
 # Deep & fast dark-psychology voice style
@@ -139,10 +139,10 @@ def generate_prompts_with_gemini(scenes):
         numbered_lines = "\n".join(f"{i+1}. {txt}" for i, (_, _, txt) in enumerate(scenes))
         instruction = (
             "You are a viral dark-psychology YouTube Shorts visual director. "
-            "For each numbered Hindi/Hinglish narration line below, write an exact, vivid, "
-            "photorealistic 9:16 vertical cinematic image prompt depicting the literal action, "
-            "subject, or emotion of that exact line in a dark moody noir style with red and teal "
-            "rim lighting. Return ONLY a JSON array of strings, same length as input, no text/words in image.\n\n"
+            "For each numbered Hindi/Hinglish narration line below, write a vivid, "
+            "photorealistic 9:16 vertical cinematic scene prompt depicting the exact action, "
+            "subject, or emotion of that line in dark moody noir style with crimson red and teal "
+            "rim lighting. Return ONLY a JSON array of strings, same length as input, no text in image.\n\n"
             f"{numbered_lines}"
         )
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
@@ -176,12 +176,18 @@ def build_scene_prompts(scenes):
     for idx, (_, _, seg_text) in enumerate(scenes):
         eng_meaning = translate_to_english(seg_text)
         prompt = (
-            f"Dark psychology viral reel visual depicting: {eng_meaning}. "
+            f"Dark psychology viral reel scene showing: {eng_meaning}. "
             f"{shots[idx % len(shots)]}, dark moody noir atmosphere, dramatic crimson red and "
-            "deep teal rim lighting, shadows, photorealistic, vertical 9:16, 8k, no text, no letters"
+            "deep teal rim lighting, shadows, photorealistic, vertical 9:16, 8k, no text, no watermark"
         )
         prompts.append(prompt)
     return prompts
+
+
+def is_valid_image(data):
+    if not data or len(data) < 8000:
+        return False
+    return data.startswith(b"\xff\xd8") or data.startswith(b"\x89PNG") or data[:4] == b"RIFF"
 
 
 def fetch_scene_image(prompt, out_path, seed):
@@ -189,21 +195,64 @@ def fetch_scene_image(prompt, out_path, seed):
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
     }
-    models = ["flux", "turbo"]
-    for attempt in range(2):
-        model = models[attempt % len(models)]
-        url = f"https://image.pollinations.ai/prompt/{encoded}?width=768&height=1344&model={model}&seed={seed + attempt}&nologo=true"
+    models = ["turbo", "flux", "turbo"]
+    for attempt, model in enumerate(models):
+        url = (
+            f"https://image.pollinations.ai/prompt/{encoded}"
+            f"?width=768&height=1344&model={model}&seed={seed + attempt * 31}&nologo=true"
+        )
         try:
-            resp = requests.get(url, headers=headers, timeout=35)
-            ctype = resp.headers.get("Content-Type", "")
-            if resp.status_code == 200 and "image" in ctype and len(resp.content) > 8000:
+            resp = requests.get(url, headers=headers, timeout=45)
+            if resp.status_code == 200 and is_valid_image(resp.content):
                 with open(out_path, "wb") as f:
                     f.write(resp.content)
                 return out_path
+            print(f"Attempt {attempt+1} invalid response ({resp.status_code}, {len(resp.content)} bytes)")
         except Exception as e:
-            print(f"Retry {attempt+1} for {out_path}: {e}")
-        time.sleep(1.5)
+            print(f"Attempt {attempt+1} error for {out_path}: {e}")
+        time.sleep(3.5)
     return None
+
+
+def build_animated_scene_clip(idx, img_path, seg_dur, out_clip):
+    frames = max(15, int(round(seg_dur * 30)))
+    f_denom = max(frames - 1, 1)
+
+    # 2160x3840 supersampling se zoompan bilkul smooth video motion banata hai
+    motions = [
+        f"z='1.0+0.18*min(on/{f_denom},1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
+        f"z='1.18-0.18*min(on/{f_denom},1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
+        f"z='1.16':x='(iw-iw/zoom)*min(on/{f_denom},1)':y='ih/2-(ih/zoom/2)'",
+        f"z='1.06+0.10*min(on/{f_denom},1)':x='(iw-iw/zoom)*(1-min(on/{f_denom},1))':y='ih/2-(ih/zoom/2)'",
+    ]
+
+    if img_path and os.path.exists(img_path):
+        zp = motions[idx % len(motions)]
+        vf = (
+            f"scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
+            f"zoompan={zp}:d={frames}:s=1080x1920:fps=30,"
+            f"eq=brightness=-0.08:contrast=1.15:saturation=0.92,vignette=PI/4,setsar=1"
+        )
+        cmd = [
+            "ffmpeg", "-y", "-i", img_path,
+            "-vf", vf, "-t", f"{seg_dur:.3f}",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "21",
+            "-pix_fmt", "yuv420p", out_clip
+        ]
+        res = subprocess.run(cmd, capture_output=True)
+        if res.returncode == 0 and os.path.exists(out_clip):
+            return out_clip
+
+    # Bina bg.mp4 ke built-in dark atmospheric motion fallback
+    cmd = [
+        "ffmpeg", "-y",
+        "-f", "lavfi", "-i", f"color=c=#0a0f18:s=1080x1920:r=30:d={seg_dur:.3f}",
+        "-vf", "noise=alls=20:allf=t+u,vignette=PI/3,setsar=1",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "22",
+        "-pix_fmt", "yuv420p", out_clip
+    ]
+    subprocess.run(cmd, check=True)
+    return out_clip
 
 
 async def generate_voice_and_subs(script_text):
@@ -298,58 +347,34 @@ def render_reel(audio_dur, all_words):
     prompts = build_scene_prompts(scenes)
     base_seed = int(datetime.now().timestamp()) % 100000
 
-    cmd = ["ffmpeg", "-y"]
-    filter_parts = []
-
-    motions = [
-        "z='min(zoom+0.0012,1.18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
-        "z='max(1.18-0.0012*on,1.0)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
-        "z='1.12':x='min(on*0.8,iw-iw/zoom)':y='ih/2-(ih/zoom/2)'",
-        "z='1.12':x='max((iw-iw/zoom)-on*0.8,0)':y='ih/2-(ih/zoom/2)'",
-    ]
-
+    scene_clips = []
     for i, ((s_start, s_end, _), prompt) in enumerate(zip(scenes, prompts)):
         seg_dur = max(0.5, s_end - s_start)
-        frames = max(15, int(round(seg_dur * 30)))
-        print(f"Generating visual {i+1}/{len(scenes)}: {prompt[:80]}...")
-        img_path = fetch_scene_image(prompt, f"scene_{i}.jpg", base_seed + i * 23)
+        print(f"Scene {i+1}/{len(scenes)}: {prompt[:85]}...")
+        img_path = fetch_scene_image(prompt, f"scene_{i}.jpg", base_seed + i * 29)
+        print(f"Scene {i+1}/{len(scenes)} image status: {'OK' if img_path else 'Fallback'}")
+        clip_path = build_animated_scene_clip(i, img_path, seg_dur, f"scene_{i}.mp4")
+        scene_clips.append(clip_path)
+        time.sleep(2.5)
 
-        if img_path and os.path.exists(img_path):
-            cmd.extend(["-i", img_path])
-            zp = motions[i % len(motions)]
-            filter_parts.append(
-                f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,"
-                f"crop=1080:1920,"
-                f"zoompan={zp}:d={frames}:s=1080x1920:fps=30,setsar=1[v{i}]"
-            )
-        else:
-            if not os.path.exists("bg.mp4"):
-                raise FileNotFoundError("Backup bg.mp4 file repository me nahi mili.")
-            offset = (i * 2) % 4
-            cmd.extend(["-stream_loop", "-1", "-ss", str(offset), "-t", f"{seg_dur:.3f}", "-i", "bg.mp4"])
-            filter_parts.append(
-                f"[{i}:v]scale=1180:2098:force_original_aspect_ratio=increase,"
-                f"crop=1080:1920,fps=30,setsar=1[v{i}]"
-            )
+    with open("clips.txt", "w", encoding="utf-8") as f:
+        for c in scene_clips:
+            f.write(f"file '{c}'\n")
 
-    num_segs = len(scenes)
-    voice_idx = num_segs
-    bgm_idx = num_segs + 1
-    cmd.extend(["-i", "voice.mp3", "-stream_loop", "-1", "-i", bgm_file])
-
-    concat_tags = "".join(f"[v{i}]" for i in range(num_segs))
-    filter_parts.append(f"{concat_tags}concat=n={num_segs}:v=1:a=0[vcat]")
-    filter_parts.append(
-        "[vcat]eq=brightness=-0.10:contrast=1.16:saturation=0.92,"
-        "vignette=PI/4,ass=captions.ass[vout]"
-    )
-    filter_parts.append(
-        f"[{voice_idx}:a]volume=1.35[va];[{bgm_idx}:a]volume=0.22[ba];"
-        "[va][ba]amix=inputs=2:duration=first[aout]"
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "clips.txt", "-c", "copy", "merged_video.mp4"],
+        check=True
     )
 
-    cmd.extend([
-        "-filter_complex", ";".join(filter_parts),
+    cmd = [
+        "ffmpeg", "-y",
+        "-i", "merged_video.mp4",
+        "-i", "voice.mp3",
+        "-stream_loop", "-1", "-i", bgm_file,
+        "-filter_complex",
+        "[0:v]ass=captions.ass[vout];"
+        "[1:a]volume=1.35[va];[2:a]volume=0.22[ba];"
+        "[va][ba]amix=inputs=2:duration=first[aout]",
         "-map", "[vout]",
         "-map", "[aout]",
         "-t", f"{total_dur:.2f}",
@@ -360,8 +385,7 @@ def render_reel(audio_dur, all_words):
         "-c:a", "aac",
         "-b:a", "128k",
         "final_reel.mp4"
-    ])
-
+    ]
     subprocess.run(cmd, check=True)
 
 
